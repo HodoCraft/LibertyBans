@@ -46,9 +46,18 @@ public interface MainConfig {
 
 	@ConfKey("lang-file")
 	@ConfComments({"What language file should be used for messages?",
-			"For example, 'en' means LibertyBans will look for a file called 'messages_en.yml'"})
+			"For example, 'en' means LibertyBans will look for a file called 'messages_en.yml'",
+			"This also becomes the fallback and console language when per-player language selection is enabled."})
 	@DefaultString("en")
 	String langFile();
+
+	@ConfKey("per-player-language-selection")
+	@ConfComments({
+			"If enabled, messages are localized per-player based on each player's client locale.",
+			"The lang-file option above is then used as the fallback and console language.",
+			"If disabled, all players see messages in the lang-file language (old behavior)."})
+	@DefaultBoolean(true)
+	boolean perPlayerLanguageSelection();
 	
 	@ConfKey("date-formatting")
 	@SubSection

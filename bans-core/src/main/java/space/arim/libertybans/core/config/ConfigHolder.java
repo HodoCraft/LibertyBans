@@ -66,6 +66,16 @@ public final class ConfigHolder<C> {
 		return instance;
 	}
 
+	/**
+	 * Loads and returns the built-in default configuration, without reading or writing any file.
+	 *
+	 * @return the default configuration
+	 */
+	public C loadDefaults() {
+		ConfigurationFactory<C> factory = SnakeYamlConfigurationFactory.create(configClass, options, YAML_OPTIONS);
+		return factory.loadDefaults();
+	}
+
 	public CompletableFuture<ConfigResult> reload(Path path) {
 		return CompletableFuture.supplyAsync(() -> {
 			ConfigurationFactory<C> factory = SnakeYamlConfigurationFactory.create(configClass, options, YAML_OPTIONS);

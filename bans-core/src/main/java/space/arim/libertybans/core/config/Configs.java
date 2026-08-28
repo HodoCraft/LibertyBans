@@ -18,6 +18,7 @@
  */
 package space.arim.libertybans.core.config;
 
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 import space.arim.libertybans.core.Part;
@@ -26,8 +27,19 @@ import space.arim.libertybans.core.importing.ImportConfig;
 public interface Configs extends Part {
 
 	MainConfig getMainConfig();
-	
+
 	MessagesConfig getMessagesConfig();
+
+	/**
+	 * Returns the message configuration for the given player locale.
+	 * <p>
+	 * If per-player language selection is disabled, the default (lang-file) configuration
+	 * is returned regardless of the given locale.
+	 *
+	 * @param locale the player locale, may be null
+	 * @return the message configuration, never null
+	 */
+	MessagesConfig getMessagesConfig(Locale locale);
 	
 	SqlConfig getSqlConfig();
 

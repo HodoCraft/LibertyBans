@@ -41,7 +41,7 @@ import java.util.concurrent.CompletableFuture;
 
 @Singleton
 public class StandardConfigs implements Configs {
-	
+
 	private final Path folder;
 	private final ConfigurationOptions options;
 	private final ConfigHolder<MainConfig> mainHolder;
@@ -49,6 +49,8 @@ public class StandardConfigs implements Configs {
 	private final ConfigHolder<SqlConfig> sqlHolder;
 	private final ConfigHolder<ImportConfig> importHolder;
 	private final ConfigHolder<ScopeConfig> scopeHolder;
+
+	private volatile Messages messages;
 
 	@Inject
 	public StandardConfigs(@Named("folder") Path folder, ConfigOptionsProvider configOptions) {
@@ -70,12 +72,20 @@ public class StandardConfigs implements Configs {
 	public MainConfig getMainConfig() {
 		return mainHolder.getConfigData();
 	}
-	
+
 	@Override
 	public MessagesConfig getMessagesConfig() {
-		return messagesHolder.getConfigData();
+		return messages.defaultConfig();
 	}
-	
+
+	@Override
+	public MessagesConfig getMessagesConfig(Locale locale) {
+		if (!getMainConfig().perPlayerLanguageSelection()) {
+			return getMessagesConfig();
+		}
+		return messages.forLocale(locale);
+	}
+
 	@Override
 	public SqlConfig getSqlConfig() {
 		return sqlHolder.getConfigData();
@@ -111,7 +121,7 @@ public class StandardConfigs implements Configs {
 		// Reload scope config
 		CompletableFuture<ConfigResult> reloadScope = scopeHolder.reload(folder.resolve("scope.yml"));
 
-		// Reload messages config from specified language file
+		// Reload the default messages config from the specified language file
 		CompletableFuture<ConfigResult> reloadMessages = CompletableFuture.allOf(futureLangFiles, reloadMain)
 				.thenCompose((ignore) -> {
 					if (reloadMain.join() == ConfigResult.IO_ERROR) {
@@ -120,7 +130,13 @@ public class StandardConfigs implements Configs {
 					String langFileOption = mainHolder.getConfigData().langFile();
 					return messagesHolder.reload(langFolder.resolve("messages_" + langFileOption + ".yml"));
 				});
-		return CompletableFuture.allOf(reloadMessages, reloadSql, reloadImport, reloadScope).thenApply((ignore) -> {
+		// Load all available locales for per-player language selection
+		CompletableFuture<Void> loadMessages = reloadMessages.thenRun(() -> {
+			String langFileOption = mainHolder.getConfigData().langFile();
+			messages = Messages.load(langFolder, langFileOption, options, messagesHolder.getConfigData());
+		});
+		return CompletableFuture.allOf(reloadMessages, reloadSql, reloadImport, reloadScope, loadMessages)
+				.thenApply((ignore) -> {
 			ConfigResult combinedResult = ConfigResult.combinePessimistically(
 					reloadMain.join(), reloadMessages.join(), reloadSql.join(), reloadImport.join(), reloadScope.join()
 			);

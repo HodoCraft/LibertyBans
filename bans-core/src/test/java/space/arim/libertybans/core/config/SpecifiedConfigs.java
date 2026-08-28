@@ -30,6 +30,7 @@ import space.arim.libertybans.it.DatabaseInstance;
 import space.arim.libertybans.it.SetAltRegistry;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 public class SpecifiedConfigs implements Configs {
@@ -165,6 +166,11 @@ public class SpecifiedConfigs implements Configs {
 	@Override
 	public MessagesConfig getMessagesConfig() {
 		return delegate.getMessagesConfig();
+	}
+
+	@Override
+	public MessagesConfig getMessagesConfig(Locale locale) {
+		return delegate.getMessagesConfig(locale);
 	}
 
 	@Override
