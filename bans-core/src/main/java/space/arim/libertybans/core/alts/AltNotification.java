@@ -21,12 +21,16 @@ package space.arim.libertybans.core.alts;
 
 import jakarta.inject.Inject;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import space.arim.libertybans.core.config.Configs;
 import space.arim.libertybans.core.database.pagination.InstantThenUUID;
 import space.arim.libertybans.core.database.pagination.KeysetPage;
 import space.arim.libertybans.core.env.EnvEnforcer;
 import space.arim.omnibus.util.concurrent.CentralisedFuture;
 import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
+
+import java.util.Locale;
+import java.util.function.Function;
 
 public class AltNotification {
 
@@ -54,10 +58,18 @@ public class AltNotification {
 		if (response.data().isEmpty()) {
 			return futuresFactory.completedFuture(null);
 		}
-		Component notification = altCheckFormatter.formatMessage(
-				configs.getMessagesConfig().alts().autoShow(), response, name, -1
-		);
-		return envEnforcer.sendToThoseWithPermission("libertybans.alts.autoshow", notification);
+		if (!configs.getMainConfig().perPlayerLanguageSelection()) {
+			// Legacy behavior: single format with the default configuration, single broadcast
+			Component notification = altCheckFormatter.formatMessage(
+					configs.getMessagesConfig().alts().autoShow(), response, name, -1
+			);
+			return envEnforcer.sendToThoseWithPermission("libertybans.alts.autoshow", notification);
+		}
+		// Per-player: group staff by locale and format once per locale
+		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) ->
+				futuresFactory.completedFuture(altCheckFormatter.formatMessage(
+						configs.getMessagesConfig(locale).alts().autoShow(), response, name, -1));
+		return envEnforcer.sendToThoseWithPermission("libertybans.alts.autoshow", messageForLocale);
 	}
 
 }
