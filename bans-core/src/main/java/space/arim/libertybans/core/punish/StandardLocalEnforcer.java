@@ -108,19 +108,20 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 																 EnforcementOpts enforcementOptions) {
 		assert enforcementOptions.enforcement() != EnforcementOptions.Enforcement.NONE : "Handled elsewhere";
 
-		PunishmentAdditionSection section = configs.getMessagesConfig().additions().forType(punishment.getType());
-
 		var arrestsAndNotices = enforceArrestsAndNotices(punishment);
 		if (enforcementOptions.broadcasting() == Broadcasting.NONE) {
 			return arrestsAndNotices;
 		}
-		ComponentText notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
 		boolean silent = enforcementOptions.broadcasting() == Broadcasting.SILENT;
 		String permission = new PunishmentPermission(punishment.getType(), Mode.DO).notifyPermission(silent);
-		// Per-locale message production: format with the locale's config (prefixing is handled by the enforcer)
-		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) ->
-				formatter.forLocale(locale).formatWithPunishment(notificationLayout, punishment)
-						.thenApply((Component component) -> (ComponentLike) component);
+		// Per-locale message production: obtain the layout and format with the locale's config
+		// (prefixing is handled by the enforcer)
+		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) -> {
+			PunishmentAdditionSection section = configs.getMessagesConfig(locale).additions().forType(punishment.getType());
+			ComponentText notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
+			return formatter.forLocale(locale).formatWithPunishment(notificationLayout, punishment)
+					.thenApply((Component component) -> (ComponentLike) component);
+		};
 		return arrestsAndNotices.thenCompose((ignore) ->
 				broadcastToThoseWithPermission(permission, messageForLocale));
 	}
@@ -137,16 +138,13 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 			return completedFuture(null);
 		}
 		boolean silent = enforcementOptions.broadcasting() == Broadcasting.SILENT;
-		ComponentText notificationLayout;
-		Optional<Operator> unOperator;
-		{
-			RemovalsSection.PunishmentRemoval section = configs.getMessagesConfig().removals().forType(punishment.getType());
-			notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
-			unOperator = enforcementOptions.unOperator();
-		}
+		Optional<Operator> unOperator = enforcementOptions.unOperator();
 		String permission = new PunishmentPermission(punishment.getType(), Mode.UNDO).notifyPermission(silent);
-		// Per-locale message production: format with the locale's config (prefixing is handled by the enforcer)
+		// Per-locale message production: obtain the layout and format with the locale's config
+		// (prefixing is handled by the enforcer)
 		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) -> {
+			RemovalsSection.PunishmentRemoval section = configs.getMessagesConfig(locale).removals().forType(punishment.getType());
+			ComponentText notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
 			InternalFormatter localeFormatter = formatter.forLocale(locale);
 			if (unOperator.isEmpty()) {
 				return localeFormatter.formatNotificationIssue(notificationLayout, punishment, silent)

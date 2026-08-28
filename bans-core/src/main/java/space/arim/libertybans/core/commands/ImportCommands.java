@@ -106,7 +106,7 @@ public final class ImportCommands extends AbstractSubCommandGroup {
 		@Override
 		public ReactionStage<Void> execute() {
 			if (!hasPermission(sender())) {
-				sender().sendMessage(messages().admin().noPermission());
+				sender().sendMessage(messages(sender().getLocale()).admin().noPermission());
 				return null;
 			}
 			if (!command().hasNext()) {
@@ -144,7 +144,7 @@ public final class ImportCommands extends AbstractSubCommandGroup {
 		}
 
 		private MessagesConfig.Admin.Importing importMessages() {
-			return messages().admin().importing();
+			return messages(sender().getLocale()).admin().importing();
 		}
 
 	}

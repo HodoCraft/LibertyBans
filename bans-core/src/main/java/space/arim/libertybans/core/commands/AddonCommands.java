@@ -63,6 +63,10 @@ public final class AddonCommands extends AbstractSubCommandGroup {
 		return messages().admin().addons();
 	}
 
+	private MessagesConfig.Admin.Addons addonConfig(Locale locale) {
+		return messages(locale).admin().addons();
+	}
+
 	@Override
 	public CommandExecution execute(CmdSender sender, CommandPackage command, String arg) {
 		return new Execution(sender, command);
@@ -100,7 +104,7 @@ public final class AddonCommands extends AbstractSubCommandGroup {
 		@Override
 		public @Nullable ReactionStage<Void> execute() {
 			if (!hasPermission(sender())) {
-				sender().sendMessage(messages().admin().noPermission());
+				sender().sendMessage(messages(sender().getLocale()).admin().noPermission());
 				return null;
 			}
 			if (!command().hasNext()) {

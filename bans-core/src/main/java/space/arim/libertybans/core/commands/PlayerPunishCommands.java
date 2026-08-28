@@ -67,7 +67,7 @@ public final class PlayerPunishCommands extends PunishCommands {
 				if (victim instanceof PlayerVictim vic) {
 					return envUserResolver.lookupName(vic.getUUID()).thenApply((optName) -> {
 						if (optName.isEmpty()) {
-							sender.sendMessage(messages().additions().kicks().mustBeOnline().replaceText("%TARGET%", targetArg));
+							sender.sendMessage(messages(sender.getLocale()).additions().kicks().mustBeOnline().replaceText("%TARGET%", targetArg));
 							return null;
 						}
 						return victim;
