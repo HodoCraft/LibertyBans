@@ -19,6 +19,7 @@
 
 package space.arim.libertybans.core.env;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import net.kyori.adventure.text.ComponentLike;
@@ -27,6 +28,13 @@ import space.arim.libertybans.api.Operator;
 public interface CmdSender {
 
 	Operator getOperator();
+
+	/**
+	 * Returns the locale of this command sender, if known.
+	 *
+	 * @return the locale, or null if the sender has no locale (e.g. the console)
+	 */
+	Locale getLocale();
 
 	boolean hasPermission(String permission);
 

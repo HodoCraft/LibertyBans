@@ -35,6 +35,7 @@ import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
 import java.net.InetAddress;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -95,6 +96,11 @@ public class QuackEnforcer extends AbstractEnvEnforcer<QuackPlayer> {
 	@Override
 	public boolean hasPermission(QuackPlayer player, String permission) {
 		return player.hasPermission(permission);
+	}
+
+	@Override
+	public @Nullable Locale localeForPlayer(QuackPlayer player) {
+		return null;
 	}
 
 	@Override

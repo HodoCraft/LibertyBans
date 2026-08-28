@@ -21,9 +21,11 @@ package space.arim.libertybans.core.env;
 
 import java.net.InetAddress;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
@@ -53,6 +55,20 @@ public interface EnvEnforcer<@PlatformPlayer P> {
 	CentralisedFuture<Void> sendToThoseWithPermission(String permission, ComponentLike message);
 
 	/**
+	 * For all players with the specified permission, sending a locale-specific message. <br>
+	 * Players are grouped by their locale; the message function is invoked once per distinct
+	 * locale and the result is sent to all players in that group. This avoids re-formatting the
+	 * same message for every player. <br>
+	 * Automatically prefixes the produced message.
+	 *
+	 * @param permission the permission
+	 * @param messageForLocale a function producing the (already prefixed) message for a given locale
+	 * @return a future completed when the operation is done
+	 */
+	CentralisedFuture<Void> sendToThoseWithPermission(String permission,
+													  Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale);
+
+	/**
 	 * For all players with the specified permission, sends the message.
 	 *
 	 * @param permission the permission
@@ -60,6 +76,14 @@ public interface EnvEnforcer<@PlatformPlayer P> {
 	 * @return a future completed when the operation is done
 	 */
 	CentralisedFuture<Void> sendToThoseWithPermissionNoPrefix(String permission, ComponentLike message);
+
+	/**
+	 * Gets the locale of the given player, if known.
+	 *
+	 * @param player the player
+	 * @return the player locale, or null if it cannot be determined
+	 */
+	@Nullable Locale localeForPlayer(P player);
 
 	/**
 	 * Searches for a player with the given uuid, if found, invokes the callback

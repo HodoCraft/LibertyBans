@@ -27,9 +27,13 @@ import space.arim.omnibus.util.concurrent.CentralisedFuture;
 import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public abstract class AbstractEnvEnforcer<P> implements EnvEnforcer<P> {
 
@@ -66,6 +70,53 @@ public abstract class AbstractEnvEnforcer<P> implements EnvEnforcer<P> {
 	@Override
 	public final CentralisedFuture<Void> sendToThoseWithPermissionNoPrefix(String permission, ComponentLike message) {
 		return sendToThoseWithPermissionNoPrefixComponent(permission, message.asComponent());
+	}
+
+	@Override
+	public final CentralisedFuture<Void> sendToThoseWithPermission(String permission,
+																   Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale) {
+		// Collect all players (on the main thread) and group those with permission by locale
+		Map<Locale, List<P>> groups = new LinkedHashMap<>();
+		CentralisedFuture<Void> collected = doForAllPlayers((players) -> {
+			for (P player : players) {
+				if (!hasPermission(player, permission)) {
+					continue;
+				}
+				Locale locale = localeForPlayer(player);
+				groups.computeIfAbsent(locale, (k) -> new ArrayList<>()).add(player);
+			}
+		});
+		// For each locale group, format once (async) then send to its players (back on the main thread)
+		return collected.thenCompose((ignore) -> {
+			List<CentralisedFuture<Void>> sends = new ArrayList<>(groups.size());
+			for (Map.Entry<Locale, List<P>> entry : groups.entrySet()) {
+				Locale locale = entry.getKey();
+				List<P> group = entry.getValue();
+				CentralisedFuture<Void> sendFuture = messageForLocale.apply(locale)
+						.thenAcceptSync((message) -> sendToGroup(message.asComponent(), group));
+				sends.add(sendFuture);
+			}
+			return (CentralisedFuture<Void>) (CentralisedFuture<?>) futuresFactory().allOf(sends);
+		});
+	}
+
+	private void sendToGroup(Component message, List<P> group) {
+		if (interlocutor.shouldFilterIpAddresses()) {
+			Component stripped = interlocutor.stripIpAddresses(message);
+			for (P player : group) {
+				Component chosen;
+				if (hasPermission(player, Interlocutor.PERMISSION_TO_VIEW_IPS)) {
+					chosen = message;
+				} else {
+					chosen = stripped;
+				}
+				sendMessageNoPrefix(player, chosen);
+			}
+		} else {
+			for (P player : group) {
+				sendMessageNoPrefix(player, message);
+			}
+		}
 	}
 
 	private CentralisedFuture<Void> sendToThoseWithPermissionNoPrefixComponent(String permission, Component message) {
