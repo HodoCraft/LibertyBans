@@ -86,13 +86,16 @@ public abstract class AbstractEnvEnforcer<P> implements EnvEnforcer<P> {
 				groups.computeIfAbsent(locale, (k) -> new ArrayList<>()).add(player);
 			}
 		});
-		// For each locale group, format once (async) then send to its players (back on the main thread)
+		// For each locale group, format once (async), prefix with the locale's config, then send to
+		// its players (back on the main thread)
 		return collected.thenCompose((ignore) -> {
 			List<CentralisedFuture<Void>> sends = new ArrayList<>(groups.size());
 			for (Map.Entry<Locale, List<P>> entry : groups.entrySet()) {
 				Locale locale = entry.getKey();
 				List<P> group = entry.getValue();
+				InternalFormatter localeFormatter = formatter.forLocale(locale);
 				CentralisedFuture<Void> sendFuture = messageForLocale.apply(locale)
+						.thenApply(localeFormatter::prefix)
 						.thenAcceptSync((message) -> sendToGroup(message.asComponent(), group));
 				sends.add(sendFuture);
 			}

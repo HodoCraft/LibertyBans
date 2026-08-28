@@ -26,6 +26,7 @@ import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.core.config.InternalFormatter;
 import space.arim.libertybans.core.env.CmdSender;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 final class ConsoleSender implements CmdSender {
@@ -42,6 +43,11 @@ final class ConsoleSender implements CmdSender {
 	@Override
 	public Operator getOperator() {
 		return ConsoleOperator.INSTANCE;
+	}
+
+	@Override
+	public Locale getLocale() {
+		return null;
 	}
 
 	@Override

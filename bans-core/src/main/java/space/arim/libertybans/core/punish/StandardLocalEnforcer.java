@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,11 +59,15 @@ import space.arim.omnibus.util.ThisClass;
 import space.arim.omnibus.util.concurrent.CentralisedFuture;
 import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static space.arim.libertybans.core.schema.tables.Addresses.ADDRESSES;
@@ -109,20 +114,15 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 		if (enforcementOptions.broadcasting() == Broadcasting.NONE) {
 			return arrestsAndNotices;
 		}
-		return arrestsAndNotices.thenCompose((ignore) -> {
-			return formatter.formatWithPunishment(
-					enforcementOptions.replaceTargetArgument(section.successNotification()),
-					punishment
-			);
-		}).thenCompose((notification) -> {
-			boolean silent = enforcementOptions.broadcasting() == Broadcasting.SILENT;
-			return envEnforcer.sendToThoseWithPermission(
-					new PunishmentPermission(
-							punishment.getType(), Mode.DO
-					).notifyPermission(silent),
-					notification
-			);
-		});
+		ComponentText notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
+		boolean silent = enforcementOptions.broadcasting() == Broadcasting.SILENT;
+		String permission = new PunishmentPermission(punishment.getType(), Mode.DO).notifyPermission(silent);
+		// Per-locale message production: format with the locale's config (prefixing is handled by the enforcer)
+		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) ->
+				formatter.forLocale(locale).formatWithPunishment(notificationLayout, punishment)
+						.thenApply((Component component) -> (ComponentLike) component);
+		return arrestsAndNotices.thenCompose((ignore) ->
+				broadcastToThoseWithPermission(permission, messageForLocale));
 	}
 
 	@Override
@@ -137,26 +137,46 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 			return completedFuture(null);
 		}
 		boolean silent = enforcementOptions.broadcasting() == Broadcasting.SILENT;
-		CentralisedFuture<Component> futureNotify;
+		ComponentText notificationLayout;
+		Optional<Operator> unOperator;
 		{
 			RemovalsSection.PunishmentRemoval section = configs.getMessagesConfig().removals().forType(punishment.getType());
-			ComponentText msg = enforcementOptions.replaceTargetArgument(section.successNotification());
-
-			Optional<Operator> unOperator = enforcementOptions.unOperator();
-			if (unOperator.isEmpty()) {
-				futureNotify = formatter.formatNotificationIssue(msg, punishment, silent);
-			} else {
-				futureNotify = formatter.formatNotificationRevoke(msg, punishment, unOperator.get(), silent);
-			}
+			notificationLayout = enforcementOptions.replaceTargetArgument(section.successNotification());
+			unOperator = enforcementOptions.unOperator();
 		}
-		return futureNotify.thenCompose((notification) -> {
-			return envEnforcer.sendToThoseWithPermission(
-					new PunishmentPermission(
-							punishment.getType(), Mode.UNDO
-					).notifyPermission(silent),
-					notification
-			);
-		});
+		String permission = new PunishmentPermission(punishment.getType(), Mode.UNDO).notifyPermission(silent);
+		// Per-locale message production: format with the locale's config (prefixing is handled by the enforcer)
+		Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale = (locale) -> {
+			InternalFormatter localeFormatter = formatter.forLocale(locale);
+			if (unOperator.isEmpty()) {
+				return localeFormatter.formatNotificationIssue(notificationLayout, punishment, silent)
+						.thenApply((Component component) -> (ComponentLike) component);
+			}
+			return localeFormatter.formatNotificationRevoke(notificationLayout, punishment, unOperator.get(), silent)
+					.thenApply((Component component) -> (ComponentLike) component);
+		};
+		return broadcastToThoseWithPermission(permission, messageForLocale);
+	}
+
+	/**
+	 * Broadcasts a per-locale message to all players with the given permission.
+	 * <p>
+	 * When per-player language selection is enabled, recipients are grouped by locale and the
+	 * message is formatted once per distinct locale. Otherwise the message is formatted once with
+	 * the default (lang-file) configuration, preserving the old behavior.
+	 *
+	 * @param permission the permission required to receive the message
+	 * @param messageForLocale the function producing the complete (prefixed) message for a locale
+	 * @return a future completed when all sends are done
+	 */
+	private CentralisedFuture<Void> broadcastToThoseWithPermission(String permission,
+																   Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale) {
+		if (!configs.getMainConfig().perPlayerLanguageSelection()) {
+			// Legacy behavior: single format with the default configuration, single broadcast
+			return messageForLocale.apply(null)
+					.thenCompose((notification) -> envEnforcer.sendToThoseWithPermission(permission, notification));
+		}
+		return envEnforcer.sendToThoseWithPermission(permission, messageForLocale);
 	}
 
 	@Override
@@ -236,61 +256,140 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
         } else {
             serverNameMatch = (playerServer) -> true;
         }
-		return formatter.getPunishmentMessage(punishment).thenCompose((message) -> {
-
-			Victim victim = punishment.getVictim();
-			Consumer<P> enforcementCallback = enforcementCallback(punishment, message);
-			AddressStrictness strictness = configs.getMainConfig().enforcement().addressStrictness();
-
-			if (victim instanceof PlayerVictim playerVictim) {
-				UUID uuid = playerVictim.getUUID();
-				if (strictness == AddressStrictness.STRICT) {
-					return strict_matchDatabaseUsers(uuid)
-							.thenApply(uuids -> {
-								if (!uuids.contains(uuid)) {
-									// Rare, but possible in case of API shenanigans
-									if (!(uuids instanceof HashSet<UUID>)) {
-										uuids = new HashSet<>(uuids);
-									}
-									uuids.add(uuid);
-								}
- 								return new Police<>(new TargetMatcher.UUIDs(uuids), serverNameMatch, enforcementCallback);
-							})
-							.thenCompose(envEnforcer::dispatchPolice);
-				}
-				return envEnforcer.doForPlayerIfOnline(uuid, enforcementCallback);
-
-			} else if (victim instanceof AddressVictim addressVictim) {
-				NetworkAddress address = addressVictim.getAddress();
-				return matchAddressPunishment(strictness, address)
-						.thenApply(targetMatcher ->
-								new Police<>(targetMatcher, serverNameMatch, enforcementCallback))
-						.thenCompose(envEnforcer::dispatchPolice);
-
-			} else if (victim instanceof CompositeVictim compositeVictim) {
-				UUID uuid = compositeVictim.getUUID();
-				NetworkAddress address = compositeVictim.getAddress();
-				return matchAddressPunishment(strictness, address)
-						.thenApply(targetMatcher -> {
-							if (!targetMatcher.matches(uuid, null)) {
-								// Rare condition, but possible in two situations
-								// 1) lenient strictness
-								// 2) API shenanigans, adding punishments for players never seen before
-								targetMatcher = new TargetMatcher.Combined(targetMatcher, new TargetMatcher.UUIDs(Set.of(uuid)));
-							}
-							return new Police<>(targetMatcher, serverNameMatch, enforcementCallback);
-						})
-						.thenCompose(envEnforcer::dispatchPolice);
-
-			} else {
-				throw MiscUtil.unknownVictimType(victim.getType());
+		if (!configs.getMainConfig().perPlayerLanguageSelection()) {
+			// Legacy behavior: format once with the default configuration, then dispatch
+			return formatter.getPunishmentMessage(punishment).thenCompose((message) ->
+					dispatchToAffectedPlayers(punishment, serverNameMatch, enforcementCallback(punishment, message)));
+		}
+		// Per-player behavior: collect affected players, then format and send per player's locale
+		return collectAffectedPlayers(punishment, serverNameMatch).thenCompose((players) -> {
+			List<CentralisedFuture<Void>> sends = new ArrayList<>(players.size());
+			for (P player : players) {
+				Locale locale = envEnforcer.localeForPlayer(player);
+				InternalFormatter localeFormatter = formatter.forLocale(locale);
+				CentralisedFuture<Void> send = localeFormatter.getPunishmentMessage(punishment)
+						.thenAcceptSync((message) -> enforceToPlayer(player, punishment, message));
+				sends.add(send);
 			}
+			return (CentralisedFuture<Void>) (CentralisedFuture<?>) futuresFactory.allOf(sends);
 		});
 	}
 
-	private Consumer<P> enforcementCallback(Punishment punishment, Component message) {
-		return switch (punishment.getType()) {
-			case BAN, KICK -> (player) -> {
+	/**
+	 * Dispatches the given callback to all players affected by the punishment (legacy single-message path).
+	 *
+	 * @param punishment the punishment
+	 * @param serverNameMatch the server name predicate
+	 * @param callback the callback to invoke per affected player
+	 * @return a future completed when done
+	 */
+	private CentralisedFuture<Void> dispatchToAffectedPlayers(Punishment punishment, Predicate<String> serverNameMatch,
+															  Consumer<P> callback) {
+		Victim victim = punishment.getVictim();
+		AddressStrictness strictness = configs.getMainConfig().enforcement().addressStrictness();
+
+		if (victim instanceof PlayerVictim playerVictim) {
+			UUID uuid = playerVictim.getUUID();
+			if (strictness == AddressStrictness.STRICT) {
+				return strict_matchDatabaseUsers(uuid)
+						.thenApply(uuids -> {
+							if (!uuids.contains(uuid)) {
+								// Rare, but possible in case of API shenanigans
+								if (!(uuids instanceof HashSet<UUID>)) {
+									uuids = new HashSet<>(uuids);
+								}
+								uuids.add(uuid);
+							}
+							return new Police<>(new TargetMatcher.UUIDs(uuids), serverNameMatch, callback);
+						})
+						.thenCompose(envEnforcer::dispatchPolice);
+			}
+			return envEnforcer.doForPlayerIfOnline(uuid, callback);
+
+		} else if (victim instanceof AddressVictim addressVictim) {
+			NetworkAddress address = addressVictim.getAddress();
+			return matchAddressPunishment(strictness, address)
+					.thenApply(targetMatcher ->
+							new Police<>(targetMatcher, serverNameMatch, callback))
+					.thenCompose(envEnforcer::dispatchPolice);
+
+		} else if (victim instanceof CompositeVictim compositeVictim) {
+			UUID uuid = compositeVictim.getUUID();
+			NetworkAddress address = compositeVictim.getAddress();
+			return matchAddressPunishment(strictness, address)
+					.thenApply(targetMatcher -> {
+						if (!targetMatcher.matches(uuid, null)) {
+							// Rare condition, but possible in two situations
+							// 1) lenient strictness
+							// 2) API shenanigans, adding punishments for players never seen before
+							targetMatcher = new TargetMatcher.Combined(targetMatcher, new TargetMatcher.UUIDs(Set.of(uuid)));
+						}
+						return new Police<>(targetMatcher, serverNameMatch, callback);
+					})
+					.thenCompose(envEnforcer::dispatchPolice);
+
+		} else {
+			throw MiscUtil.unknownVictimType(victim.getType());
+		}
+	}
+
+	/**
+	 * Collects the players affected by the punishment without enforcing anything.
+	 *
+	 * @param punishment the punishment
+	 * @param serverNameMatch the server name predicate
+	 * @return a future yielding the list of affected players
+	 */
+	private CentralisedFuture<List<P>> collectAffectedPlayers(Punishment punishment, Predicate<String> serverNameMatch) {
+		Victim victim = punishment.getVictim();
+		AddressStrictness strictness = configs.getMainConfig().enforcement().addressStrictness();
+		List<P> collected = new ArrayList<>();
+		Consumer<P> collector = collected::add;
+
+		if (victim instanceof PlayerVictim playerVictim) {
+			UUID uuid = playerVictim.getUUID();
+			if (strictness == AddressStrictness.STRICT) {
+				return strict_matchDatabaseUsers(uuid)
+						.thenApply(uuids -> {
+							if (!uuids.contains(uuid)) {
+								if (!(uuids instanceof HashSet<UUID>)) {
+									uuids = new HashSet<>(uuids);
+								}
+								uuids.add(uuid);
+							}
+							return new Police<>(new TargetMatcher.UUIDs(uuids), serverNameMatch, collector);
+						})
+						.thenCompose((police) -> envEnforcer.dispatchPolice(police).thenApply((ignore) -> collected));
+			}
+			return envEnforcer.doForPlayerIfOnline(uuid, collector).thenApply((ignore) -> collected);
+
+		} else if (victim instanceof AddressVictim addressVictim) {
+			NetworkAddress address = addressVictim.getAddress();
+			return matchAddressPunishment(strictness, address)
+					.thenApply(targetMatcher ->
+							new Police<>(targetMatcher, serverNameMatch, collector))
+					.thenCompose((police) -> envEnforcer.dispatchPolice(police).thenApply((ignore) -> collected));
+
+		} else if (victim instanceof CompositeVictim compositeVictim) {
+			UUID uuid = compositeVictim.getUUID();
+			NetworkAddress address = compositeVictim.getAddress();
+			return matchAddressPunishment(strictness, address)
+					.thenApply(targetMatcher -> {
+						if (!targetMatcher.matches(uuid, null)) {
+							targetMatcher = new TargetMatcher.Combined(targetMatcher, new TargetMatcher.UUIDs(Set.of(uuid)));
+						}
+						return new Police<>(targetMatcher, serverNameMatch, collector);
+					})
+					.thenCompose((police) -> envEnforcer.dispatchPolice(police).thenApply((ignore) -> collected));
+
+		} else {
+			throw MiscUtil.unknownVictimType(victim.getType());
+		}
+	}
+
+	private void enforceToPlayer(P player, Punishment punishment, Component message) {
+		switch (punishment.getType()) {
+			case BAN, KICK -> {
 				if (instanceType == InstanceType.GAME_SERVER
 						&& configs.getMainConfig().platforms().gameServers().usePluginMessaging()) {
 					// Try to kick by plugin message
@@ -307,8 +406,8 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 					logger.warn("Attempted to send plugin message to {}, but it could not be sent.", player);
 				}
 				envEnforcer.kickPlayer(player, message);
-			};
-			case MUTE -> (player) -> {
+			}
+			case MUTE -> {
 				/*
 				 * Mute enforcement must additionally take into account the mute cache
 				 */
@@ -317,9 +416,13 @@ public final class StandardLocalEnforcer<@PlatformPlayer P> implements LocalEnfo
 				muteCache.setCachedMute(uuid, address, punishment);
 
 				envEnforcer.sendMessageNoPrefix(player, message);
-			};
-			case WARN -> (player) -> envEnforcer.sendMessageNoPrefix(player, message);
-		};
+			}
+			case WARN -> envEnforcer.sendMessageNoPrefix(player, message);
+		}
+	}
+
+	private Consumer<P> enforcementCallback(Punishment punishment, Component message) {
+		return (player) -> enforceToPlayer(player, punishment, message);
 	}
 
 	private CentralisedFuture<TargetMatcher> matchAddressPunishment(AddressStrictness strictness,

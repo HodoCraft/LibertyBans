@@ -75,7 +75,7 @@ public class CommandsCore implements Commands {
 	public void execute(CmdSender sender, CommandSource source) {
 		CommandPackage args = new CommandPackage(source);
 		if (!sender.hasPermission(BASE_COMMAND_PERMISSION)) {
-			sender.sendMessage(configs.getMessagesConfig().all().basePermissionMessage());
+			sender.sendMessage(configs.getMessagesConfig(sender.getLocale()).all().basePermissionMessage());
 			return;
 		}
 		if (!args.hasNext()) {

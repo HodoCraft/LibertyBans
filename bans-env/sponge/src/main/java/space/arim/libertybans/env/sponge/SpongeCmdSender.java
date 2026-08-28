@@ -29,9 +29,11 @@ import space.arim.libertybans.api.ConsoleOperator;
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.api.PlayerOperator;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractCmdSender;
 import space.arim.libertybans.core.env.Interlocutor;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 public abstract class SpongeCmdSender<C extends Subject> extends AbstractCmdSender<C> {
@@ -69,6 +71,11 @@ public abstract class SpongeCmdSender<C extends Subject> extends AbstractCmdSend
 					player, PlayerOperator.of(player.uniqueId()), game);
 		}
 
+		@Override
+		public Locale getLocale() {
+			return LocaleResolver.normalize(getRawSender().locale());
+		}
+
 	}
 
 	static class ConsoleSender extends SpongeCmdSender<CommandCause> {
@@ -77,6 +84,11 @@ public abstract class SpongeCmdSender<C extends Subject> extends AbstractCmdSend
 					  CommandCause sender, Game game) {
 			super(formatter, interlocutor, new SpongeAudienceRepresenter(),
 					sender, ConsoleOperator.INSTANCE, game);
+		}
+
+		@Override
+		public Locale getLocale() {
+			return null;
 		}
 
 	}

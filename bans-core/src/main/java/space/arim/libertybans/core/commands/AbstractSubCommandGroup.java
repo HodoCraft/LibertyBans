@@ -31,6 +31,7 @@ import space.arim.omnibus.events.AsyncEvent;
 import space.arim.omnibus.util.concurrent.CentralisedFuture;
 import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletionStage;
 import java.util.stream.Collectors;
@@ -116,6 +117,17 @@ public abstract class AbstractSubCommandGroup implements SubCommandGroup {
 
 	protected MessagesConfig messages() {
 		return configs().getMessagesConfig();
+	}
+
+	/**
+	 * Returns the message configuration for the given locale. When per-player language selection
+	 * is disabled, the default (lang-file) configuration is always returned.
+	 *
+	 * @param locale the sender locale, may be null
+	 * @return the message configuration for the locale
+	 */
+	protected MessagesConfig messages(Locale locale) {
+		return configs().getMessagesConfig(locale);
 	}
 
 	<E extends AsyncEvent> CompletionStage<E> fireWithTimeout(E event) {

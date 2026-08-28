@@ -28,9 +28,11 @@ import space.arim.libertybans.api.ConsoleOperator;
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.api.PlayerOperator;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractCmdSender;
 import space.arim.libertybans.core.env.Interlocutor;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 public abstract class VelocityCmdSender extends AbstractCmdSender<CommandSource> {
@@ -66,6 +68,11 @@ public abstract class VelocityCmdSender extends AbstractCmdSender<CommandSource>
 		}
 
 		@Override
+		public Locale getLocale() {
+			return getRawSender().getEffectiveLocale().map(LocaleResolver::normalize).orElse(null);
+		}
+
+		@Override
 		public Stream<String> getPlayerNamesOnSameServer() {
 			Player player = getRawSender();
 			ServerConnection serverConnection = player.getCurrentServer().orElse(null);
@@ -74,7 +81,7 @@ public abstract class VelocityCmdSender extends AbstractCmdSender<CommandSource>
 			}
 			return serverConnection.getServer().getPlayersConnected().stream().map(Player::getUsername);
 		}
-		
+
 	}
 
 	static class ConsoleSender extends VelocityCmdSender {
@@ -85,10 +92,15 @@ public abstract class VelocityCmdSender extends AbstractCmdSender<CommandSource>
 		}
 
 		@Override
+		public Locale getLocale() {
+			return null;
+		}
+
+		@Override
 		public Stream<String> getPlayerNamesOnSameServer() {
 			return getPlayerNames();
 		}
-		
+
 	}
 
 }

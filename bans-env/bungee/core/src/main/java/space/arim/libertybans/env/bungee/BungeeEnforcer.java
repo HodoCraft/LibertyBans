@@ -31,6 +31,7 @@ import net.md_5.bungee.api.connection.Server;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import space.arim.api.env.AudienceRepresenter;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractEnvEnforcer;
 import space.arim.libertybans.core.env.Interlocutor;
 import space.arim.libertybans.core.env.message.PluginMessage;
@@ -39,6 +40,7 @@ import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
 import java.net.InetAddress;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -110,6 +112,11 @@ public class BungeeEnforcer extends AbstractEnvEnforcer<ProxiedPlayer> {
 	@Override
 	public boolean hasPermission(ProxiedPlayer player, String permission) {
 		return player.hasPermission(permission);
+	}
+
+	@Override
+	public @Nullable Locale localeForPlayer(ProxiedPlayer player) {
+		return LocaleResolver.normalize(player.getLocale());
 	}
 
 	@Override

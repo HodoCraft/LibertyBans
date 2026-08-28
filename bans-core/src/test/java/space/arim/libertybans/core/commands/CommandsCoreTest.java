@@ -69,8 +69,10 @@ public class CommandsCoreTest {
 		MessagesConfig messagesConfig = mock(MessagesConfig.class);
 		MessagesConfig.All all = mock(MessagesConfig.All.class);
 		when(configs.getMessagesConfig()).thenReturn(messagesConfig);
+		when(configs.getMessagesConfig(null)).thenReturn(messagesConfig);
 		when(messagesConfig.all()).thenReturn(all);
 		when(all.basePermissionMessage()).thenReturn(noPermMessage);
+		when(sender.getLocale()).thenReturn(null);
 
 		CommandPackage dummyCommand = CommandPackage.ofArray("args");
 		newCommandsCore(Set.of()).execute(sender, dummyCommand);

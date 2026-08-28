@@ -24,6 +24,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
+
 /**
  * Resolves a player's locale to an available translation locale.
  * <p>
@@ -79,6 +81,22 @@ public final class LocaleResolver {
 				.setLanguage(locale.getLanguage())
 				.setRegion(locale.getCountry())
 				.build();
+	}
+
+	/**
+	 * Parses a locale from a string such as {@code "en_us"} or {@code "en"} as reported
+	 * by certain platforms (e.g. Spigot's {@code Player.getLocale()}).
+	 *
+	 * @param localeString the locale string, may be null
+	 * @return the parsed and normalized locale, or null if the input is null or blank
+	 */
+	static @Nullable Locale parseLocaleString(@Nullable String localeString) {
+		if (localeString == null || localeString.isBlank()) {
+			return null;
+		}
+		String[] parts = localeString.split("[_\\-]");
+		Locale locale = (parts.length >= 2) ? new Locale(parts[0], parts[1]) : new Locale(parts[0]);
+		return normalize(locale);
 	}
 
 }

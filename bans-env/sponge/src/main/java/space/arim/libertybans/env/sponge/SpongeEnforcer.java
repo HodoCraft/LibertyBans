@@ -29,6 +29,7 @@ import org.spongepowered.api.command.exception.CommandException;
 import org.spongepowered.api.entity.living.player.server.ServerPlayer;
 import space.arim.api.env.AudienceRepresenter;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractEnvEnforcer;
 import space.arim.libertybans.core.env.Interlocutor;
 import space.arim.libertybans.core.env.message.PluginMessage;
@@ -37,6 +38,7 @@ import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
 import java.net.InetAddress;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -103,6 +105,11 @@ public final class SpongeEnforcer extends AbstractEnvEnforcer<ServerPlayer> {
 	@Override
 	public boolean hasPermission(ServerPlayer player, String permission) {
 		return player.hasPermission(permission);
+	}
+
+	@Override
+	public @Nullable Locale localeForPlayer(ServerPlayer player) {
+		return LocaleResolver.normalize(player.locale());
 	}
 
 	@Override

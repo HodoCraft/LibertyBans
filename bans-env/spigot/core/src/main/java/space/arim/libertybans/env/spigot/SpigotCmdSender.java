@@ -25,9 +25,11 @@ import org.bukkit.plugin.Plugin;
 import space.arim.api.env.AudienceRepresenter;
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractCmdSender;
 import space.arim.libertybans.core.env.Interlocutor;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 final class SpigotCmdSender extends AbstractCmdSender<CommandSender> {
@@ -39,6 +41,14 @@ final class SpigotCmdSender extends AbstractCmdSender<CommandSender> {
 					CommandSender sender, Operator operator, Plugin plugin) {
 		super(formatter, interlocutor, audienceRepresenter, sender, operator);
 		this.plugin = plugin;
+	}
+
+	@Override
+	public Locale getLocale() {
+		if (getRawSender() instanceof Player player) {
+			return LocaleResolver.parseLocaleString(player.getLocale());
+		}
+		return null;
 	}
 
 	@Override

@@ -59,10 +59,10 @@ public interface EnvEnforcer<@PlatformPlayer P> {
 	 * Players are grouped by their locale; the message function is invoked once per distinct
 	 * locale and the result is sent to all players in that group. This avoids re-formatting the
 	 * same message for every player. <br>
-	 * Automatically prefixes the produced message.
+	 * The produced message is sent as-is; the function is responsible for prefixing.
 	 *
 	 * @param permission the permission
-	 * @param messageForLocale a function producing the (already prefixed) message for a given locale
+	 * @param messageForLocale a function producing the complete message for a given locale
 	 * @return a future completed when the operation is done
 	 */
 	CentralisedFuture<Void> sendToThoseWithPermission(String permission,

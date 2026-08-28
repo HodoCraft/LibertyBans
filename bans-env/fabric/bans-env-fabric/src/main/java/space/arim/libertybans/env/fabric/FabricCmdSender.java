@@ -22,15 +22,18 @@ package space.arim.libertybans.env.fabric;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.player.Player;
 import space.arim.api.env.AudienceRepresenter;
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractCmdSender;
 import space.arim.libertybans.core.env.Interlocutor;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 final class FabricCmdSender extends AbstractCmdSender<CommandSourceStack> {
@@ -41,6 +44,14 @@ final class FabricCmdSender extends AbstractCmdSender<CommandSourceStack> {
                     CommandSourceStack sender, Operator operator, MinecraftServer server) {
         super(formatter, interlocutor, AudienceRepresenter.identity(), sender, operator);
         this.server = server;
+    }
+
+    @Override
+    public Locale getLocale() {
+        if (getRawSender().getEntity() instanceof ServerPlayer player) {
+            return LocaleResolver.parseLocaleString(player.getClientInformation().language());
+        }
+        return null;
     }
 
     @Override

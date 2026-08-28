@@ -28,9 +28,11 @@ import space.arim.libertybans.api.ConsoleOperator;
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.api.PlayerOperator;
 import space.arim.libertybans.core.config.InternalFormatter;
+import space.arim.libertybans.core.config.LocaleResolver;
 import space.arim.libertybans.core.env.AbstractCmdSender;
 import space.arim.libertybans.core.env.Interlocutor;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 public abstract class BungeeCmdSender extends AbstractCmdSender<CommandSender> {
@@ -69,6 +71,11 @@ public abstract class BungeeCmdSender extends AbstractCmdSender<CommandSender> {
 		}
 
 		@Override
+		public Locale getLocale() {
+			return LocaleResolver.normalize(getRawSender().getLocale());
+		}
+
+		@Override
 		public Stream<String> getPlayerNamesOnSameServer() {
 			ProxiedPlayer player = getRawSender();
 			Server server = player.getServer();
@@ -86,6 +93,11 @@ public abstract class BungeeCmdSender extends AbstractCmdSender<CommandSender> {
 					  AudienceRepresenter<CommandSender> audienceRepresenter,
 					  CommandSender sender, Plugin plugin) {
 			super(formatter, interlocutor, audienceRepresenter, sender, ConsoleOperator.INSTANCE, plugin);
+		}
+
+		@Override
+		public Locale getLocale() {
+			return null;
 		}
 
 		@Override

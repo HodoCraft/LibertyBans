@@ -32,8 +32,10 @@ import space.arim.omnibus.util.concurrent.FactoryOfTheFuture;
 
 import java.net.InetAddress;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 final class StandaloneEnforcer implements EnvEnforcer<Void> {
 
@@ -48,6 +50,12 @@ final class StandaloneEnforcer implements EnvEnforcer<Void> {
 
 	@Override
 	public CentralisedFuture<Void> sendToThoseWithPermission(String permission, ComponentLike message) {
+		return completedVoid();
+	}
+
+	@Override
+	public CentralisedFuture<Void> sendToThoseWithPermission(String permission,
+															 Function<Locale, CentralisedFuture<ComponentLike>> messageForLocale) {
 		return completedVoid();
 	}
 
@@ -109,6 +117,11 @@ final class StandaloneEnforcer implements EnvEnforcer<Void> {
 	@Override
 	public boolean hasPermission(Void player, String permission) {
 		return false;
+	}
+
+	@Override
+	public @Nullable Locale localeForPlayer(Void player) {
+		return null;
 	}
 
 	@Override
