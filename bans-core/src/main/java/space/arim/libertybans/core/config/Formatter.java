@@ -58,6 +58,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.UUID;
@@ -67,6 +68,7 @@ public class Formatter implements InternalFormatter {
 
 	private final FactoryOfTheFuture futuresFactory;
 	private final Configs configs;
+	private final Locale locale;
 	private final AbacusForIds abacusForIds;
 	private final InternalScopeManager scopeManager;
 	private final UUIDManager uuidManager;
@@ -74,27 +76,37 @@ public class Formatter implements InternalFormatter {
 	private final ComponentSerializer<Component, ? extends Component, String> messageParser;
 
 	private static final long MARGIN_OF_INITIATION = 10; // seconds
-	
+
 	@Inject
 	public Formatter(FactoryOfTheFuture futuresFactory, Configs configs, AbacusForIds abacusForIds,
 	                 InternalScopeManager scopeManager, UUIDManager uuidManager, Time time, Adventure5Compat adventure5Compat) {
-		this(futuresFactory, configs, abacusForIds, scopeManager, uuidManager, time,
+		this(futuresFactory, configs, null, abacusForIds, scopeManager, uuidManager, time,
 				new ChatMessageComponentSerializer(new JsonSkFormattingSerializer(), adventure5Compat));
 	}
 
-	Formatter(FactoryOfTheFuture futuresFactory, Configs configs, AbacusForIds abacusForIds, InternalScopeManager scopeManager,
-              UUIDManager uuidManager, Time time, ComponentSerializer<Component, ? extends Component, String> messageParser) {
+	Formatter(FactoryOfTheFuture futuresFactory, Configs configs, Locale locale, AbacusForIds abacusForIds,
+			  InternalScopeManager scopeManager, UUIDManager uuidManager, Time time,
+			  ComponentSerializer<Component, ? extends Component, String> messageParser) {
 		this.futuresFactory = futuresFactory;
 		this.configs = configs;
-        this.abacusForIds = abacusForIds;
-        this.scopeManager = scopeManager;
+		this.locale = locale;
+		this.abacusForIds = abacusForIds;
+		this.scopeManager = scopeManager;
 		this.uuidManager = uuidManager;
 		this.time = time;
 		this.messageParser = messageParser;
 	}
-	
+
+	@Override
+	public InternalFormatter forLocale(Locale locale) {
+		return new Formatter(futuresFactory, configs, locale, abacusForIds, scopeManager,
+				uuidManager, time, messageParser);
+	}
+
 	private MessagesConfig messages() {
-		return configs.getMessagesConfig();
+		// The default formatter (no locale) uses the server-wide configuration to
+		// preserve backward compatibility; a locale-specific formatter resolves per-player.
+		return (locale == null) ? configs.getMessagesConfig() : configs.getMessagesConfig(locale);
 	}
 	
 	@Override
@@ -104,7 +116,7 @@ public class Formatter implements InternalFormatter {
 	
 	@Override
 	public ComponentLike prefix(ComponentLike message) {
-		Component prefix = configs.getMessagesConfig().all().getPrefix();
+		Component prefix = messages().all().getPrefix();
 		if (prefix instanceof TextComponent && ((TextComponent) prefix).content().isEmpty() && prefix.children().isEmpty()) {
 			// Empty prefix optimization
 			return message;

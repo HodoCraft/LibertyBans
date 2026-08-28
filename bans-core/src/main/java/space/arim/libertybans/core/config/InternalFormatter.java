@@ -25,6 +25,8 @@ import space.arim.api.jsonchat.adventure.util.ComponentText;
 import space.arim.libertybans.api.Victim;
 import space.arim.omnibus.util.concurrent.CentralisedFuture;
 
+import java.util.Locale;
+
 import space.arim.libertybans.api.Operator;
 import space.arim.libertybans.api.formatter.PunishmentFormatter;
 import space.arim.libertybans.api.punish.Punishment;
@@ -32,8 +34,16 @@ import space.arim.libertybans.api.punish.Punishment;
 public interface InternalFormatter extends PunishmentFormatter {
 
 	/**
+	 * Returns a formatter bound to the message configuration of the given locale.
+	 *
+	 * @param locale the player locale, may be null
+	 * @return a locale-specific formatter
+	 */
+	InternalFormatter forLocale(Locale locale);
+
+	/**
 	 * Parses a message to send without any prefix
-	 * 
+	 *
 	 * @param messageToParse the message to parse
 	 * @return the message parsed without any prefix
 	 */

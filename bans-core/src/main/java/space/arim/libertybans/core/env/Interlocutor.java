@@ -25,6 +25,7 @@ import net.kyori.adventure.text.ComponentLike;
 import space.arim.libertybans.core.config.Configs;
 import space.arim.libertybans.core.config.MessagesConfig;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -33,6 +34,7 @@ import java.util.regex.Pattern;
 public final class Interlocutor {
 
 	private final Configs configs;
+	private final MessagesConfig messagesConfig;
 
 	static final String PERMISSION_TO_VIEW_IPS = "libertybans.admin.viewips";
 	static final Pattern IP_ADDRESS_PATTERN = Pattern.compile(
@@ -44,11 +46,26 @@ public final class Interlocutor {
 
 	@Inject
 	public Interlocutor(Configs configs) {
+		this(configs, configs.getMessagesConfig());
+	}
+
+	Interlocutor(Configs configs, MessagesConfig messagesConfig) {
 		this.configs = configs;
+		this.messagesConfig = messagesConfig;
+	}
+
+	/**
+	 * Returns an interlocutor bound to the message configuration of the given locale.
+	 *
+	 * @param locale the player locale, may be null
+	 * @return a locale-specific interlocutor
+	 */
+	public Interlocutor forLocale(Locale locale) {
+		return new Interlocutor(configs, configs.getMessagesConfig(locale));
 	}
 
 	private MessagesConfig.Formatting.VictimDisplay conf() {
-		return configs.getMessagesConfig().formatting().victimDisplay();
+		return messagesConfig.formatting().victimDisplay();
 	}
 
 	/**
