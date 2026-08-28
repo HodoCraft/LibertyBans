@@ -67,7 +67,7 @@ abstract class PunishCommands extends AbstractSubCommandGroup implements PunishU
 	@Override
 	public final CommandExecution execute(CmdSender sender, CommandPackage command, String arg) {
 		PunishmentType type = parseType(arg.toUpperCase(Locale.ROOT));
-		PunishmentAdditionSection section = messages().additions().forType(type);
+		PunishmentAdditionSection section = messages(sender.getLocale()).additions().forType(type);
 		var client = new AdditionAssistant.Client<DraftPunishment, Duration>() {
 
 			@Override

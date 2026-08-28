@@ -29,6 +29,7 @@ import space.arim.libertybans.core.database.pagination.KeysetAnchor;
 import space.arim.libertybans.core.env.CmdSender;
 import space.arim.omnibus.util.concurrent.ReactionStage;
 
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -49,6 +50,10 @@ public final class AltCommands extends AbstractSubCommandGroup {
 
 	private AltsSection altsConfig() {
 		return messages().alts();
+	}
+
+	private AltsSection altsConfig(Locale locale) {
+		return messages(locale).alts();
 	}
 
 	@Override
@@ -81,12 +86,13 @@ public final class AltCommands extends AbstractSubCommandGroup {
 
 		@Override
 		public ReactionStage<Void> execute() {
+			Locale locale = sender().getLocale();
 			if (!hasPermission(sender())) {
-				sender().sendMessage(altsConfig().command().permission());
+				sender().sendMessage(altsConfig(locale).command().permission());
 				return null;
 			}
 			if (!command().hasNext()) {
-				sender().sendMessage(altsConfig().command().usage());
+				sender().sendMessage(altsConfig(locale).command().usage());
 				return null;
 			}
 			String target = command().next();
@@ -99,7 +105,7 @@ public final class AltCommands extends AbstractSubCommandGroup {
 				{
 					KeysetAnchor<InstantThenUUID> anchor = KeysetAnchor.instantThenUUID(command());
 					if (anchor == null) {
-						sender().sendMessage(altsConfig().command().usage());
+						sender().sendMessage(altsConfig(locale).command().usage());
 						return completedFuture(null);
 					}
 					UUID uuid = userDetails.uuid();
@@ -117,12 +123,12 @@ public final class AltCommands extends AbstractSubCommandGroup {
 				}
 				return altDetection.detectAlts(request).thenAccept((response) -> {
 					if (response.data().isEmpty()) {
-						sender().sendMessage(altsConfig().command().noneFound().replaceText(
+						sender().sendMessage(altsConfig(locale).command().noneFound().replaceText(
 								"%PAGE%", Integer.toString(page)));
 						return;
 					}
 					sender().sendMessage(altCheckFormatter.formatMessage(
-							altsConfig().command(), response, target, page
+							altsConfig(locale).command(), response, target, page
 					));
 				});
 			});

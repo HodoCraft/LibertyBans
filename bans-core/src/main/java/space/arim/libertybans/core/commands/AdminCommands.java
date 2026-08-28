@@ -55,8 +55,8 @@ public final class AdminCommands extends AbstractSubCommandGroup {
 		this.addonCenter = addonCenter;
     }
 
-	private MessagesConfig.Admin adminConfig() {
-		return messages().admin();
+	private MessagesConfig.Admin adminConfig(Locale locale) {
+		return messages(locale).admin();
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public final class AdminCommands extends AbstractSubCommandGroup {
 		@Override
 		public ReactionStage<Void> execute() {
 			if (!type.hasPermission(sender())) {
-				sender().sendMessage(adminConfig().noPermission());
+				sender().sendMessage(adminConfig(sender().getLocale()).noPermission());
 				return null;
 			}
 			switch (type) {
@@ -124,22 +124,24 @@ public final class AdminCommands extends AbstractSubCommandGroup {
 		}
 
 		private void restartCmd() {
-			sender().sendMessage(adminConfig().ellipses());
+			Locale locale = sender().getLocale();
+			sender().sendMessage(adminConfig(locale).ellipses());
 			boolean restarted = foundation.get().fullRestart();
 			if (restarted) {
-				sender().sendMessage(adminConfig().restarted());
+				sender().sendMessage(adminConfig(locale).restarted());
 			} else {
 				sender().sendLiteralMessage("Not restarting because loading already in process");
 			}
 		}
 
 		private ReactionStage<Void> reloadCmd() {
-			sender().sendMessage(adminConfig().ellipses());
+			Locale locale = sender().getLocale();
+			sender().sendMessage(adminConfig(locale).ellipses());
 			return reloadAllConfiguration().thenAccept((result) -> {
 				if (result) {
-					sender().sendMessage(adminConfig().reloaded());
+					sender().sendMessage(adminConfig(locale).reloaded());
 				} else {
-					sender().sendMessage(adminConfig().reloadFailed());
+					sender().sendMessage(adminConfig(locale).reloadFailed());
 				}
 			});
 		}

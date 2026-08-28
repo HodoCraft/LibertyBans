@@ -56,6 +56,7 @@ import space.arim.omnibus.util.concurrent.ReactionStage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -103,20 +104,22 @@ public class ListCommands extends AbstractSubCommandGroup {
 	private class Execution extends AbstractCommandExecution {
 
 		private final ListType listType;
-		private final ListSection.PunishmentList section;
 
 		private String target;
 
 		Execution(CmdSender sender, CommandPackage command, ListType listType) {
 			super(sender, command);
 			this.listType = listType;
-			section = messages().lists().forType(listType);
+		}
+
+		private ListSection.PunishmentList section(Locale locale) {
+			return messages(locale).lists().forType(listType);
 		}
 
 		@Override
 		public ReactionStage<Void> execute() {
 			if (!listType.hasPermission(sender())) {
-				sender().sendMessage(section.permissionCommand());
+				sender().sendMessage(section(sender().getLocale()).permissionCommand());
 				return null;
 			}
 			return switch (listType) {
@@ -126,7 +129,7 @@ public class ListCommands extends AbstractSubCommandGroup {
 					parsePageThenExecute(selector.selectionBuilder().type(PunishmentType.MUTE));
 			case HISTORY, WARNS -> {
 				if (!command().hasNext()) {
-					sender().sendMessage(section.usage());
+					sender().sendMessage(section(sender().getLocale()).usage());
 					yield null;
 				}
 				target = command().next();
@@ -154,7 +157,7 @@ public class ListCommands extends AbstractSubCommandGroup {
 			}
 			case BLAME -> {
 				if (!command().hasNext()) {
-					sender().sendMessage(section.usage());
+					sender().sendMessage(section(sender().getLocale()).usage());
 					yield null;
 				}
 				target = command().next();
@@ -193,10 +196,10 @@ public class ListCommands extends AbstractSubCommandGroup {
 		private ReactionStage<Void> parsePageThenExecute(SelectionBuilderBase<?, ?> selectionBuilder) {
 			KeysetAnchor<StartTimeThenId> pageAnchor = KeysetAnchor.startTimeThenId(command());
 			if (pageAnchor == null) {
-				sender().sendMessage(section.usage());
+				sender().sendMessage(section(sender().getLocale()).usage());
 				return completedFuture(null);
 			}
-			int pageSize = section.perPage();
+			int pageSize = section(sender().getLocale()).perPage();
 			int skipCount = 0;
 			if (pageAnchor.borderValue() == null) {
 				// Traditional pagination
@@ -229,13 +232,13 @@ public class ListCommands extends AbstractSubCommandGroup {
 
 		private void noPunishmentsOnThisPage(int page) {
 			if (page == 1) { // No pages whatsoever
-				ComponentText noPages = section.noPages();
+				ComponentText noPages = section(sender().getLocale()).noPages();
 				ComponentLike message = (target == null) ? noPages : noPages.replaceText("%TARGET%", target);
 				sender().sendMessage(message);
 
 			} else { // Page does not exist
 				String pageString = Integer.toString(page);
-				sender().sendMessage(section.maxPages().replaceText((str) -> {
+				sender().sendMessage(section(sender().getLocale()).maxPages().replaceText((str) -> {
 					str = str.replace("%PAGE%", pageString);
 					return replaceTargetIn(str);
 				}));
@@ -250,7 +253,7 @@ public class ListCommands extends AbstractSubCommandGroup {
 				return completedFuture(null);
 			}
 
-			ComponentText body = section.layoutBody();
+			ComponentText body = section(sender().getLocale()).layoutBody();
 			Map<Punishment, CentralisedFuture<Component>> entries = new HashMap<>(punishments.size());
 			for (Punishment punishment : punishments) {
 				entries.put(punishment, formatter.formatWithPunishment(body, punishment));
@@ -273,8 +276,8 @@ public class ListCommands extends AbstractSubCommandGroup {
 				}
 			}
 			UnaryOperator<String> headerFooterReplacer = new HeaderFooterReplacer();
-			ComponentLike header = section.layoutHeader().replaceText(headerFooterReplacer);
-			ComponentLike footer = section.layoutFooter().replaceText(headerFooterReplacer);
+			ComponentLike header = section(sender().getLocale()).layoutHeader().replaceText(headerFooterReplacer);
+			ComponentLike footer = section(sender().getLocale()).layoutFooter().replaceText(headerFooterReplacer);
 
 			return futuresFactory().allOf(entries.values()).thenRun(() -> {
 

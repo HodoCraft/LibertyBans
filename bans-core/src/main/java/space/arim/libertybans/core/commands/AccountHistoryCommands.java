@@ -50,8 +50,8 @@ public final class AccountHistoryCommands extends AbstractSubCommandGroup {
 		this.tabCompletion = tabCompletion;
 	}
 
-	private AccountHistorySection accountHistoryConfig() {
-		return messages().accountHistory();
+	private AccountHistorySection accountHistoryConfig(Locale locale) {
+		return messages(locale).accountHistory();
 	}
 
 	@Override
@@ -60,7 +60,7 @@ public final class AccountHistoryCommands extends AbstractSubCommandGroup {
 
 			@Override
 			public ReactionStage<Void> execute() {
-				sender.sendMessage(accountHistoryConfig().usage());
+				sender.sendMessage(accountHistoryConfig(sender.getLocale()).usage());
 				return null;
 			}
 		}
@@ -104,7 +104,7 @@ public final class AccountHistoryCommands extends AbstractSubCommandGroup {
 		}
 
 		private AccountHistorySection.Delete delete() {
-			return accountHistoryConfig().delete();
+			return accountHistoryConfig(sender().getLocale()).delete();
 		}
 
 		@Override
@@ -153,7 +153,7 @@ public final class AccountHistoryCommands extends AbstractSubCommandGroup {
 		}
 
 		private AccountHistorySection.Listing listing() {
-			return accountHistoryConfig().listing();
+			return accountHistoryConfig(sender().getLocale()).listing();
 		}
 
 		@Override

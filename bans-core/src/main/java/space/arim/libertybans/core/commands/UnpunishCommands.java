@@ -109,20 +109,24 @@ abstract class UnpunishCommands extends AbstractSubCommandGroup implements Punis
 
 		private final VictimPermissionCheck permissionCheck;
 		private final NotificationMessage notificationMessage;
-		private final PunishmentRemoval section;
+		private final PunishmentType punishmentType;
 
 		Execution(CmdSender sender, CommandPackage command, PunishmentType type,
 				  VictimPermissionCheck permissionCheck, NotificationMessage notificationMessage) {
 			super(sender, command, type);
 			this.permissionCheck = permissionCheck;
 			this.notificationMessage = notificationMessage;
-			section = messages().removals().forType(type);
+			this.punishmentType = type;
+		}
+
+		private PunishmentRemoval section(Locale locale) {
+			return messages(locale).removals().forType(punishmentType);
 		}
 
 		@Override
 		public ReactionStage<Void> execute() {
 			if (!command().hasNext()) {
-				sender().sendMessage(section.usage());
+				sender().sendMessage(section(sender().getLocale()).usage());
 				return null;
 			}
 			String targetArg = command().next();
@@ -130,7 +134,7 @@ abstract class UnpunishCommands extends AbstractSubCommandGroup implements Punis
 				if (victim == null) {
 					return completedFuture(null);
 				}
-				if (!permissionCheck.checkPermission(victim, section)) {
+				if (!permissionCheck.checkPermission(victim, section(sender().getLocale()))) {
 					return completedFuture(null);
 				}
 				return performUndo(victim, targetArg);
@@ -151,13 +155,13 @@ abstract class UnpunishCommands extends AbstractSubCommandGroup implements Punis
 			if (type == PunishmentType.WARN) {
 
 				if (!command().hasNext()) {
-					sender().sendMessage(section.usage());
+					sender().sendMessage(section(sender().getLocale()).usage());
 					return completedFuture(null);
 				}
 				idString = command().next();
 				Long id = abacusForIds.parseId(idString);
 				if (id == null) {
-					sender().sendMessage(((WarnRemoval) section).notANumber().replaceText("%ID_ARG%", idString));
+					sender().sendMessage(((WarnRemoval) section(sender().getLocale())).notANumber().replaceText("%ID_ARG%", idString));
 					return completedFuture(null);
 				}
 				revocationOrder = revoker.revokeByIdAndType(id, type);
@@ -191,7 +195,7 @@ abstract class UnpunishCommands extends AbstractSubCommandGroup implements Punis
 		// Outcomes
 
 		private void sendNotFound(String targetArg, String idString) {
-			ComponentLike notFound = section.notFound().replaceText((str) -> {
+			ComponentLike notFound = section(sender().getLocale()).notFound().replaceText((str) -> {
 				if (idString != null) {
 					str = str.replace("%ID%", idString);
 				}
@@ -217,8 +221,8 @@ abstract class UnpunishCommands extends AbstractSubCommandGroup implements Punis
 			CentralisedFuture<?> unenforcement = punishment
 					.unenforcePunishment(enforcementOptions)
 					.toCompletableFuture();
-			CentralisedFuture<Component> futureMessage = formatter.formatWithPunishment(
-					section.successMessage().replaceText("%TARGET%", targetArg), punishment);
+			CentralisedFuture<Component> futureMessage = formatter.forLocale(sender().getLocale()).formatWithPunishment(
+					section(sender().getLocale()).successMessage().replaceText("%TARGET%", targetArg), punishment);
 
 			return futuresFactory().allOf(unenforcement, futureMessage).thenCompose((ignore) -> {
 				return fireWithTimeout(new PostPardonEventImpl(sender().getOperator(), punishment, targetArg, silent));

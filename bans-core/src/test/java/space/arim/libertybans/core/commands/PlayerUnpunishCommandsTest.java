@@ -93,7 +93,7 @@ public class PlayerUnpunishCommandsTest {
 		when(sender.getOperator()).thenReturn(ConsoleOperator.INSTANCE);
 		when(sender.hasPermission(any())).thenReturn(true);
 		when(argParser.parseVictim(eq(sender), eq(address), any())).thenAnswer((i) -> futuresFactory.completedFuture(victim));
-		when(configs.getMessagesConfig()).thenReturn(messagesConfig);
+		when(configs.getMessagesConfig(any())).thenReturn(messagesConfig);
 		Component notFoundMsg = Component.text("Not found");
 		{
 			RemovalsSection.PunishmentRemoval punishmentRemoval = mock(RemovalsSection.PunishmentRemoval.class);
@@ -125,7 +125,7 @@ public class PlayerUnpunishCommandsTest {
 		// User has permission for uuid bans, but not IP bans
 		lenient().when(sender.hasPermission("libertybans.ban.do.target.uuid")).thenReturn(true);
 		when(argParser.parseVictim(eq(sender), eq(address), any())).thenAnswer((i) -> futuresFactory.completedFuture(victim));
-		when(configs.getMessagesConfig()).thenReturn(messagesConfig);
+		when(configs.getMessagesConfig(any())).thenReturn(messagesConfig);
 		Component noPermission = Component.text("No permission");
 		{
 			RemovalsSection.PunishmentRemoval punishmentRemoval = mock(RemovalsSection.PunishmentRemoval.class);

@@ -102,7 +102,7 @@ public class UnspecifiedReasonsTest {
 		}
 		{
 			MessagesConfig messagesConfig = mock(MessagesConfig.class);
-			when(configs.getMessagesConfig()).thenReturn(messagesConfig);
+			when(configs.getMessagesConfig(any())).thenReturn(messagesConfig);
 			AdditionsSection additionsSection = mock(AdditionsSection.class);
 			when(messagesConfig.additions()).thenReturn(additionsSection);
 			when(additionsSection.forType(PunishmentType.BAN)).thenReturn(section);
