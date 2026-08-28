@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>space.arim.libertybans</groupId>
+  <artifactId>bans-parent</artifactId>
+  <versioning>
+    <versions>
+      <version>1.2.0-M1-SNAPSHOT</version>
+    </versions>
+    <lastUpdated>20260828092248</lastUpdated>
+  </versioning>
+</metadata>

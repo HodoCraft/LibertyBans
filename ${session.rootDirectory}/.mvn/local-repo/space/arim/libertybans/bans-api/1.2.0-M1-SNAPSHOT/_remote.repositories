@@ -1,0 +1,6 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Fri Aug 28 17:23:55 CST 2026
+bans-api-1.2.0-M1-SNAPSHOT-sources.jar>=
+bans-api-1.2.0-M1-SNAPSHOT-javadoc.jar>=
+bans-api-1.2.0-M1-SNAPSHOT.jar>=
+bans-api-1.2.0-M1-SNAPSHOT.pom>=

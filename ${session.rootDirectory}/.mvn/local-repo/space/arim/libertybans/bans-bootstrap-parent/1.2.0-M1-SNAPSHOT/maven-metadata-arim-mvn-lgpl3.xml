@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metadata>
+  <groupId>space.arim.libertybans</groupId>
+  <artifactId>bans-bootstrap-parent</artifactId>
+  <version>1.2.0-M1-SNAPSHOT</version>
+  <versioning>
+    <snapshot>
+      <timestamp>20260817.050558</timestamp>
+      <buildNumber>3</buildNumber>
+    </snapshot>
+    <lastUpdated>20260817050559</lastUpdated>
+    <snapshotVersions>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>1.2.0-M1-20260817.050558-3</value>
+        <updated>20260817050558</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>1.2.0-M1-20260725.120336-2</value>
+        <updated>20260725120336</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>1.2.0-M1-20260725.104140-1</value>
+        <updated>20260725104140</updated>
+      </snapshotVersion>
+    </snapshotVersions>
+  </versioning>
+</metadata>
