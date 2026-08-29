@@ -39,7 +39,7 @@ public final class Dependency {
 		this.groupId = Objects.requireNonNull(groupId, "groupId");
 		this.artifactId = Objects.requireNonNull(artifactId, "artifactId");
 		this.version = Objects.requireNonNull(version, "version");
-		this.sha512hash = (sha512hash == null) ? null : sha512hash.clone();
+		this.sha512hash = sha512hash.clone();
 	}
 
 
@@ -53,10 +53,10 @@ public final class Dependency {
 	 * @return the dependency
 	 */
 	public static Dependency of(String groupId, String artifactId, String version, String hexHash) {
-		// An unresolved Maven placeholder (e.g. ${self-implementation.hash}) means the hash
-		// was not injected during the build; disable hash checking in that case
-		byte[] hashBytes = (hexHash == null || hexHash.contains("${")) ? null : hexStringToByteArray(hexHash.toLowerCase(Locale.ROOT));
-		return new Dependency(groupId, artifactId, version, hashBytes);
+		return new Dependency(
+				groupId, artifactId, version,
+				hexStringToByteArray(hexHash.toLowerCase(Locale.ROOT))
+		);
 	}
 
 	// https://stackoverflow.com/questions/140131/convert-a-string-representation-of-a-hex-dump-to-a-byte-array-using-java
@@ -97,11 +97,11 @@ public final class Dependency {
 	}
 
 	public byte[] getSha512Hash() {
-		return (sha512hash == null) ? null : sha512hash.clone();
+		return sha512hash.clone();
 	}
 
 	public boolean matchesHash(byte[] otherSha512Hash) {
-		return sha512hash != null && Arrays.equals(sha512hash, otherSha512Hash);
+		return Arrays.equals(sha512hash, otherSha512Hash);
 	}
 
 	DownloadResult hashMismatchResult(byte[] actualHash) {
