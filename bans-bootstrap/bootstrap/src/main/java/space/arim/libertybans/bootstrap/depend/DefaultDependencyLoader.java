@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -61,30 +60,9 @@ class DefaultDependencyLoader implements DependencyLoader {
 		if (Files.exists(outputJar)) {
 			return CompletableFuture.completedFuture(DownloadResult.success(outputJar));
 		}
-		// Check the local Maven repository before attempting a remote download.
-		// This allows SNAPSHOT dependencies built locally (via mvn install) to be used
-		// without requiring them to be published to a remote repository.
-		Path localMavenJar = findInLocalMavenRepository(dependency);
-		if (localMavenJar != null) {
-			try {
-				Files.copy(localMavenJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
-				return CompletableFuture.completedFuture(DownloadResult.success(outputJar));
-			} catch (IOException ex) {
-				return CompletableFuture.completedFuture(DownloadResult.exception(ex));
-			}
-		}
 		return CompletableFuture.supplyAsync(() -> {
 			return new DependencyDownload(dependency, repository, outputJar).download();
 		}, executor);
-	}
-
-	private static Path findInLocalMavenRepository(Dependency dependency) {
-		String localRepo = System.getProperty("maven.repo.local",
-				System.getProperty("user.home") + "/.m2/repository");
-		String groupPath = dependency.groupId().replace('.', '/');
-		Path jarPath = Path.of(localRepo, groupPath, dependency.artifactId(), dependency.version(),
-				dependency.artifactId() + "-" + dependency.version() + ".jar");
-		return Files.exists(jarPath) ? jarPath : null;
 	}
 
 	@Override
