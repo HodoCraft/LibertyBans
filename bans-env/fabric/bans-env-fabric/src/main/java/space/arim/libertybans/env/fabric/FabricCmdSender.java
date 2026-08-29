@@ -49,7 +49,7 @@ final class FabricCmdSender extends AbstractCmdSender<CommandSourceStack> {
     @Override
     public Locale getLocale() {
         if (getRawSender().getEntity() instanceof ServerPlayer player) {
-            return LocaleResolver.parseLocaleString(player.getClientInformation().language());
+            return LocaleResolver.parseLocaleString(player.clientInformation().language());
         }
         return null;
     }

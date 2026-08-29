@@ -46,7 +46,7 @@ final class SpigotCmdSender extends AbstractCmdSender<CommandSender> {
 	@Override
 	public Locale getLocale() {
 		if (getRawSender() instanceof Player player) {
-			return LocaleResolver.parseLocaleString(player.getLocale());
+			return LocaleResolver.parseLocaleString(SpigotLocaleHelper.getLocaleString(player));
 		}
 		return null;
 	}

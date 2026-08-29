@@ -69,7 +69,8 @@ public abstract class VelocityCmdSender extends AbstractCmdSender<CommandSource>
 
 		@Override
 		public Locale getLocale() {
-			return getRawSender().getEffectiveLocale().map(LocaleResolver::normalize).orElse(null);
+			Locale locale = getRawSender().getEffectiveLocale();
+			return (locale != null) ? LocaleResolver.normalize(locale) : null;
 		}
 
 		@Override

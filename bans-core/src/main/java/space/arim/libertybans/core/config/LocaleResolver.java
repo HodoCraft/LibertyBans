@@ -76,7 +76,7 @@ public final class LocaleResolver {
 	 * @param locale the locale to normalize
 	 * @return the normalized locale
 	 */
-	static Locale normalize(Locale locale) {
+	public static Locale normalize(Locale locale) {
 		return new Locale.Builder()
 				.setLanguage(locale.getLanguage())
 				.setRegion(locale.getCountry())
@@ -90,7 +90,7 @@ public final class LocaleResolver {
 	 * @param localeString the locale string, may be null
 	 * @return the parsed and normalized locale, or null if the input is null or blank
 	 */
-	static @Nullable Locale parseLocaleString(@Nullable String localeString) {
+	public static @Nullable Locale parseLocaleString(@Nullable String localeString) {
 		if (localeString == null || localeString.isBlank()) {
 			return null;
 		}

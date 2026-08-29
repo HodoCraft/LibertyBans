@@ -129,7 +129,7 @@ public class SpigotEnforcer extends AbstractEnvEnforcer<Player> {
 
 	@Override
 	public @Nullable Locale localeForPlayer(Player player) {
-		return LocaleResolver.parseLocaleString(player.getLocale());
+		return LocaleResolver.parseLocaleString(SpigotLocaleHelper.getLocaleString(player));
 	}
 
 	@Override

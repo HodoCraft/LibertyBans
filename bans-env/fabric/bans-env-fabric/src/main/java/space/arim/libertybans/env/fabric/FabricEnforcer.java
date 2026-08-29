@@ -122,7 +122,7 @@ public final class FabricEnforcer extends AbstractEnvEnforcer<ServerPlayer> {
 
     @Override
     public @Nullable Locale localeForPlayer(ServerPlayer player) {
-        return LocaleResolver.parseLocaleString(player.getClientInformation().language());
+        return LocaleResolver.parseLocaleString(player.clientInformation().language());
     }
 
     @Override

@@ -109,7 +109,8 @@ public class VelocityEnforcer extends AbstractEnvEnforcer<Player> {
 
 	@Override
 	public @Nullable Locale localeForPlayer(Player player) {
-		return player.getEffectiveLocale().map(LocaleResolver::normalize).orElse(null);
+		Locale locale = player.getEffectiveLocale();
+		return (locale != null) ? LocaleResolver.normalize(locale) : null;
 	}
 
 	@Override

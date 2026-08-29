@@ -75,7 +75,8 @@ public class StandardConfigs implements Configs {
 
 	@Override
 	public MessagesConfig getMessagesConfig() {
-		return messages.defaultConfig();
+		Messages messages = this.messages;
+		return (messages != null) ? messages.defaultConfig() : messagesHolder.getConfigData();
 	}
 
 	@Override
@@ -83,7 +84,8 @@ public class StandardConfigs implements Configs {
 		if (!getMainConfig().perPlayerLanguageSelection()) {
 			return getMessagesConfig();
 		}
-		return messages.forLocale(locale);
+		Messages messages = this.messages;
+		return (messages != null) ? messages.forLocale(locale) : messagesHolder.getConfigData();
 	}
 
 	@Override
